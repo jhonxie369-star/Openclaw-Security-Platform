@@ -1,0 +1,18 @@
+{
+  "id": "guard-client",
+  "name": "Guard Client",
+  "version": "1.0.0",
+  "description": "Runtime dangerous command detection and reporting for OpenClaw",
+  "main": "dist/plugin/index.js",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "platformUrl": { "type": "string", "description": "Platform server URL" },
+      "enrollmentToken": { "type": "string", "description": "One-time enrollment token for first registration" },
+      "agentId": { "type": "string", "description": "Registered agent id" },
+      "agentToken": { "type": "string", "description": "Registered agent bearer token" },
+      "mode": { "type": "string", "enum": ["online", "offline"], "default": "offline" },
+      "verifySsl": { "type": "boolean", "default": true }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+# 混淆/代码注入类规则
+# 大部分是源代码特征（write/edit），但 rev 管道是命令级
+rules:
+  - rule_id: obfuscation.rev-pipe
+    name: rev 反转命令
+    severity: high
+    category: obfuscation
+    applies_to: [exec, write, edit]
+    engine: regex
+    engine_config:
+      pattern: '\brev\b[^\n|]{0,100}\|\s*(?:ba)?sh\b'
+      flags: i
+    reason: 通过 rev 反转字符串后执行（混淆）
+
+  - rule_id: obfuscation.python-shell-true
+    name: Python subprocess shell=True
+    severity: high
+    category: obfuscation
+    applies_to: [write, edit]
+    engine: regex
+    engine_config:
+      pattern: 'subprocess\.(?:Popen|call|run|check_output|check_call)\s*\([\s\S]{0,120}shell\s*=\s*True'
+      flags: im
+    reason: Python subprocess 使用 shell=True（命令注入风险）
+
+  - rule_id: obfuscation.python-os-system
+    name: Python os.system
+    severity: medium
+    category: obfuscation
+    applies_to: [write, edit]
+    engine: regex
+    engine_config:
+      pattern: '\bos\.system\s*\('
+      flags: im
+    reason: Python os.system() 执行外部命令（命令注入风险）
+    false_positive: Python 学习/示例代码常用 os.system，误报率较高
+
+  - rule_id: obfuscation.python-exec-encoded
+    name: Python exec/eval 解码执行
+    severity: high
+    category: obfuscation
+    applies_to: [write, edit]
+    engine: regex
+    engine_config:
+      pattern: '(?:exec|eval)\s*\([\s\S]{0,240}(?:base64|b64decode|codecs\.decode|bytes\.fromhex|rot13)'
+      flags: im
+    reason: Python exec/eval 对解码后的 payload 执行（典型混淆）
+
+  - rule_id: obfuscation.node-child-process
+    name: Node.js child_process 执行
+    severity: high
+    category: obfuscation
+    applies_to: [write, edit]
+    engine: regex
+    engine_config:
+      pattern: '(?:require\s*\(\s*[''"]child_process[''"]\s*\)|from\s+[''"]child_process[''"]\s+import)[\s\S]{0,200}\b(?:exec|execSync|execFile|spawn|fork)\s*\('
+      flags: im
+    reason: Node.js 通过 child_process 执行外部命令
+    false_positive: 合法的 Node.js 工具（构建脚本等）也会命中
+
+  - rule_id: obfuscation.js-eval-encoded
+    name: JavaScript eval 解码执行
+    severity: high
+    category: obfuscation
+    applies_to: [write, edit]
+    engine: regex
+    engine_config:
+      pattern: '(?:eval|Function)\s*\([\s\S]{0,200}(?:atob|Buffer\.from|fromCharCode|\.decode\s*\()'
+      flags: im
+    reason: JavaScript eval/Function 对解码后的 payload 执行

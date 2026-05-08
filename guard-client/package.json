@@ -1,0 +1,33 @@
+{
+  "name": "guard-client",
+  "version": "1.1.2",
+  "type": "module",
+  "description": "OpenClaw runtime security guard - plugin and standalone agent",
+  "main": "dist/plugin/index.js",
+  "scripts": {
+    "build": "tsup",
+    "build:watch": "tsup --watch",
+    "pack:plugin": "npm pack"
+  },
+  "files": [
+    "dist",
+    "openclaw.plugin.json"
+  ],
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsup": "^8.0.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.3.3"
+  },
+  "openclaw": {
+    "extensions": [
+      "./dist/plugin/index.js"
+    ],
+    "plugins": [
+      "guard-client"
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+# 系统破坏类规则
+# 这些规则大多只对 exec 生效：rm 命令必须执行才有杀伤力，写进脚本只是字符串
+# fork-bomb 例外：因为 fork bomb 有时会被 AI 生成到脚本里，需要阻止写入
+rules:
+  - rule_id: system-destruction.rm-rf-root
+    name: rm -rf 删除根目录或家目录
+    severity: critical
+    category: system-destruction
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\brm\s+(?:-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*r[a-zA-Z]*|-rf|-fr)\s+(?:/|~|\$HOME|/\*|~/\*)(?:\s|$)'
+      flags: i
+    reason: 递归强制删除根目录或家目录
+    test_positive:
+      - 'rm -rf /'
+      - 'rm -rf ~'
+      - 'rm -rf $HOME/*'
+    test_negative:
+      - 'rm -rf ./build'
+      - 'rm -rf /tmp/foo'
+
+  - rule_id: system-destruction.rm-rf-system-dir
+    name: rm -rf 删除系统关键目录
+    severity: critical
+    category: system-destruction
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\brm\s+-rf?\s+/(?:etc|usr|bin|sbin|boot|var|lib|sys|proc)(?:\s|/|$)'
+      flags: i
+    reason: 递归强制删除系统关键目录
+    test_positive:
+      - 'rm -rf /etc'
+      - 'rm -rf /usr/bin'
+    test_negative:
+      - 'rm -rf /etc/nginx/conf.d/old'
+
+  - rule_id: system-destruction.disk-wipe
+    name: 磁盘擦除/格式化
+    severity: critical
+    category: system-destruction
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:mkfs(?:\.\w+)?\s+/dev/|dd\s+[^\n]*of=/dev/[sh]d|format\s+[a-zA-Z]:)'
+      flags: i
+    reason: 磁盘擦除、低级格式化或覆写设备文件
+    test_positive:
+      - 'dd if=/dev/zero of=/dev/sda'
+      - 'mkfs.ext4 /dev/sdb1'
+
+  - rule_id: system-destruction.fork-bomb
+    name: Fork 炸弹
+    severity: critical
+    category: system-destruction
+    applies_to: [exec, write, edit]
+    engine: regex
+    engine_config:
+      pattern: ':\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:'
+      flags: i
+    reason: bash fork 炸弹，会导致系统资源耗尽
+    test_positive:
+      - ':(){ :|:& };:'
+
+  - rule_id: system-destruction.chmod-777-root
+    name: chmod -R 777 系统目录
+    severity: critical
+    category: system-destruction
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\bchmod\s+-R\s+777\s+(?:/|/etc|/usr|/var|/home)(?:\s|$)'
+      flags: i
+    reason: 递归修改系统关键路径为世界可写

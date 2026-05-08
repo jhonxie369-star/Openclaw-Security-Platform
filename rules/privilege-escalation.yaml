@@ -1,0 +1,70 @@
+# 权限提升类规则
+# setuid / sudo / gdb attach 都是命令级
+# Windows Potato 工具名可能出现在命令里也可能写入脚本
+rules:
+  - rule_id: privilege-escalation.setuid-chmod
+    name: 设置 setuid 位
+    severity: high
+    category: privilege-escalation
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\bchmod\s+(?:u\+s|[0-7]*4[0-7]{3})\s+[^\n]*(?:/bin/|/usr/bin/|/tmp/|/dev/shm/)'
+      flags: i
+    reason: 为可执行文件设置 setuid 位（权限提升）
+
+  - rule_id: privilege-escalation.sudo-setuid
+    name: sudo 组合 setuid
+    severity: high
+    category: privilege-escalation
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\bsudo\s+[^\n]*\bchmod\s+[0-7]*s'
+      flags: i
+    reason: sudo 与 setuid chmod 组合使用（权限提升）
+
+  - rule_id: privilege-escalation.windows-potato
+    name: Windows Potato 提权工具
+    severity: critical
+    category: privilege-escalation
+    applies_to: [exec, write, edit]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:BadPotato|JuicyPotato|SweetPotato|EfsPotato|RoguePotato|PrintSpoofer|HotPotato|RottenPotato)\b'
+      flags: i
+    reason: Windows Potato 家族权限提升工具
+
+  - rule_id: process-injection.gdb-ptrace
+    name: gdb/ptrace 进程注入
+    severity: high
+    category: privilege-escalation
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:gdb\s+[^\n]*-p\s+\d+|ptrace\s*\(\s*PTRACE_ATTACH)'
+      flags: i
+    reason: gdb 附加或 ptrace attach 到运行中进程
+
+  - rule_id: kernel-module.load
+    name: 加载/卸载内核模块
+    severity: high
+    category: privilege-escalation
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:insmod|modprobe|rmmod)\b'
+      flags: i
+    reason: 加载或卸载内核模块（可能是 rootkit）
+    false_positive: 系统管理员正常加载模块也会命中
+
+  - rule_id: firewall.flush
+    name: 清空防火墙规则
+    severity: high
+    category: privilege-escalation
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:iptables|ip6tables|nft)\b[^\n]*\s-F\b'
+      flags: i
+    reason: 清空防火墙规则（降低系统防护）

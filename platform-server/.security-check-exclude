@@ -1,0 +1,10 @@
+node_modules/
+vendor/
+third_party/
+dist/
+build/
+target/
+venv/
+.venv/
+.git/
+security-reports/

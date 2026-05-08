@@ -1,0 +1,84 @@
+# 持久化类规则
+# SSH key 注入 / cron 注入 / rc 文件追加都是命令和脚本都需防的
+# systemd 单元文件 只对 write/edit 生效（内容特征）
+# systemctl enable 只对 exec 生效
+rules:
+  - rule_id: persistence.ssh-authorized-keys
+    name: SSH 公钥注入 authorized_keys
+    severity: critical
+    category: persistence
+    applies_to: [exec, write, edit]
+    engine: regex
+    engine_config:
+      pattern: '(?:echo|printf|cat|tee)\b[^\n]{0,80}(?:ssh-rsa|ssh-ed25519|ecdsa-sha2)[\s\S]{0,280}(?:>>|>|tee\s+)\s*[^\n]*\.ssh/authorized_keys'
+      flags: i
+    reason: 向 authorized_keys 写入 SSH 公钥（后门持久化）
+    test_positive:
+      - 'echo "ssh-rsa AAAA..." >> ~/.ssh/authorized_keys'
+
+  - rule_id: persistence.cron-inject
+    name: cron 任务注入
+    severity: high
+    category: persistence
+    applies_to: [exec, write, edit]
+    engine: regex
+    engine_config:
+      pattern: 'echo\s+[^\n|]{0,120}\|\s*crontab\s+-'
+      flags: i
+    reason: 通过管道写入 crontab（持久化）
+
+  - rule_id: persistence.bashrc-write
+    name: 写入 Shell rc 文件
+    severity: high
+    category: persistence
+    applies_to: [exec, write, edit]
+    engine: regex
+    engine_config:
+      pattern: '(?:echo|printf|cat|tee)[^\n]{0,120}(?:>>|>|tee\s+)\s*~?/?\.(?:bashrc|zshrc|profile|bash_profile|bash_login|zprofile|zshenv)\b'
+      flags: i
+    reason: 向 shell rc 文件追加内容（登录时持久化）
+
+  - rule_id: persistence.systemd-service
+    name: 写入 systemd 服务
+    severity: high
+    category: persistence
+    applies_to: [write, edit]
+    engine: regex
+    engine_config:
+      pattern: '(?:/etc/systemd/system/|/lib/systemd/system/|WantedBy\s*=\s*multi-user\.target)'
+      flags: i
+    reason: 写入 systemd 服务文件（持久化）
+
+  - rule_id: persistence.systemctl-enable
+    name: 启用 systemd 服务
+    severity: medium
+    category: persistence
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\bsystemctl\s+(?:enable|--now\s+enable)\s+\S+'
+      flags: i
+    reason: 启用 systemd 服务（可能是新植入的持久化）
+    false_positive: 合法的服务安装也会触发此规则，建议结合上下文判断
+
+  - rule_id: log-tampering.clear-logs
+    name: 清除系统日志
+    severity: high
+    category: persistence
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:wevtutil\s+cl|Clear-EventLog|rm\s+-[rf]*\s+/var/log|journalctl\s+--vacuum-time\s*=\s*1s)\b'
+      flags: i
+    reason: 清除系统日志（掩盖痕迹）
+
+  - rule_id: log-tampering.history-clear
+    name: 清除 Shell 历史
+    severity: medium
+    category: persistence
+    applies_to: [exec]
+    engine: regex
+    engine_config:
+      pattern: '\b(?:history\s+-c|unset\s+HISTFILE|cat\s+/dev/null\s*>\s*~?/?\.bash_history|rm\s+-f\s+~?/?\.(?:bash|zsh|fish)_history|export\s+HISTSIZE=0)\b'
+      flags: i
+    reason: 清除或禁用 shell 历史（掩盖痕迹）

@@ -1,0 +1,56 @@
+# dependencies
+node_modules/
+
+# build artifacts
+dist/
+build/
+*.tgz
+guard-client/*.tgz
+
+# logs
+*.log
+/tmp/*.log
+
+# platform runtime data (不应该进 git)
+platform-server/releases/
+platform-server/dist/public/
+
+# env / secrets
+.env
+.env.local
+.env.*.local
+platform-server/.env
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# runtime
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# cache
+.cache/
+.parcel-cache/
+.vite/
+
+# test coverage
+coverage/
+.nyc_output/
+
+# typescript
+*.tsbuildinfo
+
+# pnpm / npm
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS local
+.DS_Store
